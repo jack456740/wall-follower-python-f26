@@ -19,7 +19,7 @@ def find_min_dist(ranges, thetas):
 
     # TODO: Find the length and angle of the shortest distance in the ray.
     for dist, angle in zip(ranges, thetas):
-        if dist == 0:
+        if not np.isfinite(dist) or dist <=0:
             continue
         if min_dist is None or dist < min_dist:
             min_dist = dist
@@ -40,12 +40,18 @@ def cross_product(v1, v2):
     """
     res = np.zeros(3)
     # TODO: Compute the cross product.
+    res[0] = v1[1] * v2[2] - v1[2] * v2[1]
+    res[1] = v1[2] * v2[0] - v1[0] * v2[2]
+    res[2] = v1[0] * v2[1] - v1[1] * v2[0]
     return res
 
 
 robot = MBot()
 setpoint = 0  # TODO: Pick your setpoint.
 # TODO: Declare any other variables you might need here.
+setpoint = 0.3048
+speed = 0.2        
+Kp = 1.0 
 
 try:
     while True:
@@ -54,6 +60,29 @@ try:
 
         # TODO: (P1.2) Write code to follow the nearest wall here.
         # Hint: You should use the functions cross_product and find_min_dist.
+        min_dist, min_angle = find_min_dist(ranges, thetas)
+
+        if min_dist is None:
+            robot.stop()
+            time.sleep(0.1)
+            continue
+        
+        wall_vector = np.array([
+            min_dist * np.cos(min_angle),
+            min_dist * np.sin(min_angle),
+            0.0
+        ])
+        forward_vector = np.array([1.0, 0.0, 0.0])
+        cross = cross_product(forward_vector, wall_vector)
+        error = min_dist - setpoint
+        angular_speed = Kp * error
+        if cross[2] > 0:
+            angular_speed = -angular_speed
+        robot.drive(speed, 0.0, angular_speed)
+
+
+
+
 
         # Optionally, sleep for a bit before reading a new scan.
         time.sleep(0.1)
